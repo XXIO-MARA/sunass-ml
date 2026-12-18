@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUNASS-ML | Categorización y Enrutamiento de Reclamos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/css/styles.css" rel="stylesheet">
+</head>
+<body>
+<div class="app-shell">
+    <!-- Menú Lateral -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="badge bg-info text-dark mb-1">TRASS · CASO 8</span>
+                    <h5>SUNASS-ML</h5>
+                    <small class="text-white-50">Saneamiento &amp; Machine Learning</small>
+                </div>
+                <button class="btn btn-sm btn-outline-light d-lg-none" onclick="toggleSidebar()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <button class="nav-btn active" data-module="mod-dashboard" onclick="showModule('mod-dashboard', this)">
+                <i class="bi bi-speedometer2"></i> Panel Principal
+            </button>
+            <button class="nav-btn" data-module="mod-dataset" onclick="showModule('mod-dataset', this)">
+                <i class="bi bi-database-fill-up"></i> Gestión del Dataset
+            </button>
+            <button class="nav-btn" data-module="mod-preprocessing" onclick="showModule('mod-preprocessing', this)">
+                <i class="bi bi-sliders"></i> Preprocesamiento Disperso
+            </button>
+            <button class="nav-btn" data-module="mod-training" onclick="showModule('mod-training', this)">
+                <i class="bi bi-cpu-fill"></i> Entrenamiento y Comparación
+            </button>
+            <button class="nav-btn" data-module="mod-predict" onclick="showModule('mod-predict', this)">
+                <i class="bi bi-diagram-3-fill"></i> Clasificación de Reclamos
+            </button>
+            <button class="nav-btn" data-module="mod-robustness" onclick="showModule('mod-robustness', this)">
+                <i class="bi bi-shield-exclamation"></i> Perturbación y Robustez
+            </button>
+            <button class="nav-btn" data-module="mod-explainability" onclick="showModule('mod-explainability', this)">
+                <i class="bi bi-lightbulb-fill"></i> Explicabilidad
+            </button>
+            <button class="nav-btn" data-module="mod-history" onclick="showModule('mod-history', this)">
+                <i class="bi bi-clock-history"></i> Historial y Reportes
+            </button>
+        </nav>
+        <div class="p-3 border-top border-white border-opacity-10 small text-white-50">
+            <div>Spring Boot + Python FastAPI</div>
+            <div id="sidebar-status-line">Verificando servicios...</div>
+        </div>
+    </aside>
+
+    <!-- Área Principal -->
+    <div class="main-area">
+        <header class="topbar">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-outline-secondary btn-sm d-lg-none" onclick="toggleSidebar()">
+                    <i class="bi bi-list"></i>
+                </button>
+                <div>
+                    <h6 class="mb-0 fw-bold text-primary-emphasis" id="topbar-title">Panel Principal</h6>
+                    <small class="text-muted">Sistema Inteligente de Categorización Experimental de Reclamos SUNASS</small>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge text-bg-secondary" id="badge-java-status">Java API: ...</span>
+                <span class="badge text-bg-secondary" id="badge-python-status">Python ML: ...</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="refreshAllState()">
+                    <i class="bi bi-arrow-clockwise"></i> Actualizar
+                </button>
+            </div>
+        </header>
+
+        <main class="content-wrap">
+            <!-- Contenedor de Alertas Globales y Progreso -->
+            <div id="global-alert-container"></div>
+            <div id="global-progress" class="card border-info mb-3 d-none">
+                <div class="card-body py-2 px-3 d-flex align-items-center gap-3">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold small" id="global-progress-text">Procesando operación...</div>
+                        <div class="progress mt-1" style="height: 6px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MÓDULO 1: PANEL PRINCIPAL -->
+            <section id="mod-dashboard" class="module-section active">
+                <div class="panel-card">
+                    <div class="card-body">
+                        <div class="row align-items-center g-3">
+                            <div class="col-lg-8">
+                                <span class="badge bg-primary-subtle text-primary-emphasis mb-2">Proyecto Académico · Datos Abiertos SUNASS</span>
+                                <h4 class="fw-bold mb-2">Sistema Web de Machine Learning para Categorización y Enrutamiento de Reclamos</h4>
+                                <p class="text-muted mb-0">
+                                    Plataforma analítica conectada por API REST entre <strong>Java Spring Boot</strong> y <strong>Python FastAPI / Scikit-Learn</strong>
+                                    para procesar resoluciones oficiales de segunda instancia del TRASS (SUNASS), comparar <strong>SVM Lineal</strong>, <strong>KNN</strong> y
+                                    <strong>Árboles de Decisión</strong> con matrices dispersas CSR, evaluar robustez ante perturbaciones del 30% y apoyar la revisión humana.
+                                </p>
+                            </div>
+                            <div class="col-lg-4 text-lg-end">
+                                <button class="btn btn-navy me-2 mb-2" onclick="loadOfficialDataset()">
+                                    <i class="bi bi-cloud-download"></i> Cargar Dataset Oficial
+                                </button>
+                                <button class="btn btn-primary mb-2" onclick="showModuleById('mod-predict')">
+                                    <i class="bi bi-diagram-3"></i> Clasificar Reclamo
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Registros Procesados</div>
+                            <div class="kpi-value" id="kpi-records">0</div>
+                            <small class="text-muted" id="kpi-dataset-name">Sin dataset activo</small>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="kpi-card accent-sky">
+                            <div class="kpi-label">Categorías Identificadas</div>
+                            <div class="kpi-value" id="kpi-categories">0</div>
+                            <small class="text-muted" id="kpi-target-name">Variable objetivo: -</small>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="kpi-card accent-success">
+                            <div class="kpi-label">Estado / Algoritmo Ganador</div>
+                            <div class="kpi-value fs-5" id="kpi-winner">Pendiente</div>
+                            <small class="text-muted" id="kpi-train-status">Sin entrenamiento ejecutado</small>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Última Ejecución</div>
+                            <div class="kpi-value fs-6" id="kpi-last-run">-</div>
+                            <small class="text-muted" id="kpi-claims-count">0 reclamos clasificados</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-5">
+                        <div class="panel-card h-100">
+                            <div class="card-header"><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Distribución por Sala Resolutiva</div>
+                            <div class="card-body">
+                                <div class="chart-box"><canvas id="chart-dash-classes"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="panel-card h-100">
+                            <div class="card-header"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Rendimiento Comparativo (Accuracy vs F1-Macro)</div>
+                            <div class="card-body">
+                                <div class="chart-box"><canvas id="chart-dash-models"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="card-header"><i class="bi bi-grid-fill me-2 text-primary"></i>Accesos Directos a Módulos</div>
+                    <div class="card-body">
+                        <div class="row g-2">
+                            <div class="col-md-3 col-6"><button class="btn btn-outline-primary w-100" onclick="showModuleById('mod-dataset')"><i class="bi bi-database me-1"></i> Dataset</button></div>
+                            <div class="col-md-3 col-6"><button class="btn btn-outline-primary w-100" onclick="showModuleById('mod-preprocessing')"><i class="bi bi-sliders me-1"></i> Preprocesamiento</button></div>
+                            <div class="col-md-3 col-6"><button class="btn btn-outline-primary w-100" onclick="showModuleById('mod-training')"><i class="bi bi-cpu me-1"></i> Entrenamiento ML</button></div>
+                            <div class="col-md-3 col-6"><button class="btn btn-outline-primary w-100" onclick="showModuleById('mod-predict')"><i class="bi bi-diagram-3 me-1"></i> Clasificar Reclamo</button></div>
+                            <div class="col-md-3 col-6"><button class="btn btn-outline-secondary w-100" onclick="showModuleById('mod-robustness')"><i class="bi bi-shield-exclamation me-1"></i> Robustez</button></div>
+                            <div class="col-md-3 col-6"><button class="btn btn-outline-secondary w-100" onclick="showModuleById('mod-explainability')"><i class="bi bi-lightbulb me-1"></i> Explicabilidad</button></div>
+                            <div class="col-md-3 col-6"><button class="btn btn-outline-secondary w-100" onclick="showModuleById('mod-history')"><i class="bi bi-clock-history me-1"></i> Historial</button></div>
+                            <div class="col-md-3 col-6"><a class="btn btn-outline-danger w-100" href="/api/reports/pdf" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i> Reporte PDF</a></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 2: GESTIÓN DEL DATASET -->
+            <section id="mod-dataset" class="module-section">
+                <div class="panel-card">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span><i class="bi bi-upload me-2 text-primary"></i>Importar Dataset Oficial de SUNASS (CSV / XLSX)</span>
+                        <button class="btn btn-sm btn-navy" onclick="loadOfficialDataset()">
+                            <i class="bi bi-cloud-download me-1"></i> Importar Dataset Oficial SUNASS (4,235 reg.)
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <form id="form-upload-dataset" class="row g-3 align-items-end">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Archivo CSV o XLSX</label>
+                                <input type="file" class="form-control" id="dataset-file-input" accept=".csv,.xlsx,.xls" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Variable Objetivo (opcional)</label>
+                                <input type="text" class="form-control" id="dataset-target-input" placeholder="Auto (SALA)">
+                            </div>
+                            <div class="col-md-3 d-grid">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check2-circle me-1"></i> Subir y Auditar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="dataset-audit-panel" class="d-none">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3"><div class="kpi-card"><div class="kpi-label">Filas × Columnas</div><div class="kpi-value" id="ds-dims">-</div></div></div>
+                        <div class="col-md-3"><div class="kpi-card accent-sky"><div class="kpi-label">Valores Nulos</div><div class="kpi-value" id="ds-nulls">-</div></div></div>
+                        <div class="col-md-3"><div class="kpi-card"><div class="kpi-label">Duplicados Exactos</div><div class="kpi-value" id="ds-dups">-</div></div></div>
+                        <div class="col-md-3"><div class="kpi-card accent-success"><div class="kpi-label">Variable Objetivo</div><div class="kpi-value fs-5" id="ds-target">-</div></div></div>
+                    </div>
+
+                    <div id="ds-warnings-box" class="mb-3"></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-7">
+                            <div class="panel-card h-100">
+                                <div class="card-header">Estructura de Variables y Estadísticas Descriptivas</div>
+                                <div class="card-body table-responsive">
+                                    <table class="table table-sm table-hover" id="tbl-ds-columns">
+                                        <thead><tr><th>Variable</th><th>Tipo</th><th>No Nulos</th><th>Nulos</th><th>Únicos</th><th>Alta Card.</th><th>Top Frecuencias</th></tr></thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="panel-card h-100">
+                                <div class="card-header">Distribución de Categorías Objetivo</div>
+                                <div class="card-body">
+                                    <div class="chart-box"><canvas id="chart-ds-dist"></canvas></div>
+                                    <div id="ds-high-card-audit" class="mt-3 small"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span>Vista Previa de Registros</span>
+                            <div class="d-flex gap-2 align-items-center">
+                                <input type="search" class="form-control form-control-sm" id="ds-search" placeholder="Buscar registro..." style="width: 220px;" oninput="renderDatasetTable()">
+                                <button class="btn btn-success btn-sm" onclick="goToPreprocessAndTrain()">
+                                    <i class="bi bi-play-fill me-1"></i> Iniciar Preprocesamiento y ML
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-striped" id="tbl-ds-preview">
+                                    <thead></thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <small class="text-muted" id="ds-page-info">-</small>
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-secondary" onclick="changeDsPage(-1)">Anterior</button>
+                                    <button class="btn btn-outline-secondary" onclick="changeDsPage(1)">Siguiente</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 3: PREPROCESAMIENTO DE DATOS -->
+            <section id="mod-preprocessing" class="module-section">
+                <div class="panel-card">
+                    <div class="card-header"><i class="bi bi-sliders me-2 text-primary"></i>Configuración de Preprocesamiento y Matrices Dispersas</div>
+                    <div class="card-body">
+                        <form id="form-preprocess" class="row g-3 align-items-end">
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Frecuencia mínima (Categorías raras)</label>
+                                <input type="number" class="form-control" id="prep-min-freq" value="5" min="1" max="50">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Tope Alta Cardinalidad (Top-K)</label>
+                                <input type="number" class="form-control" id="prep-top-k" value="50" min="5" max="300">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Proporción Prueba (Test Split)</label>
+                                <input type="number" step="0.05" class="form-control" id="prep-test-size" value="0.20" min="0.10" max="0.40">
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="prep-dedup" checked>
+                                    <label class="form-check-label" for="prep-dedup">Eliminar duplicados exactos</label>
+                                </div>
+                                <button type="submit" class="btn btn-navy w-100">
+                                    <i class="bi bi-gear-fill me-1"></i> Preprocesar y Entrenar 3 Modelos
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="prep-results-panel" class="d-none">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3"><div class="kpi-card"><div class="kpi-label">Dimensiones Antes</div><div class="kpi-value fs-5" id="prep-dims-before">-</div></div></div>
+                        <div class="col-md-3"><div class="kpi-card accent-sky"><div class="kpi-label">Variables Generadas</div><div class="kpi-value" id="prep-feats-gen">-</div><small class="text-muted" id="prep-split-info">-</small></div></div>
+                        <div class="col-md-3"><div class="kpi-card accent-success"><div class="kpi-label">Dispersión CSR</div><div class="kpi-value" id="prep-sparsity">-</div><small class="text-muted" id="prep-mem-info">-</small></div></div>
+                        <div class="col-md-3"><div class="kpi-card"><div class="kpi-label">Tiempo Preproceso</div><div class="kpi-value" id="prep-time">-</div></div></div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="card-header">Tratamiento de Alta Cardinalidad (One-Hot + Agrupación OTROS)</div>
+                                <div class="card-body table-responsive">
+                                    <table class="table table-sm" id="tbl-prep-cardinality">
+                                        <thead><tr><th>Variable Categórica</th><th>Originales</th><th>Retenidas</th><th>Agrupadas (OTROS)</th></tr></thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="card-header">Control Técnico y Prevención de Fuga de Datos</div>
+                                <div class="card-body" id="prep-technical-notes"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULOS 4 & 5: ENTRENAMIENTO Y COMPARACIÓN -->
+            <section id="mod-training" class="module-section">
+                <div id="training-empty-state" class="alert alert-info">
+                    Cargue un dataset y ejecute el preprocesamiento/entrenamiento para visualizar los resultados reales de SVM Lineal, KNN y Árbol de Decisión.
+                </div>
+
+                <div id="training-results-panel" class="d-none">
+                    <div class="alert alert-success d-flex align-items-center justify-content-between flex-wrap gap-2" id="winner-banner">
+                        <div>
+                            <h6 class="fw-bold mb-1"><i class="bi bi-trophy-fill me-2"></i>Modelo Ganador: <span id="win-algo-name">-</span></h6>
+                            <div class="small" id="win-algo-reason">-</div>
+                        </div>
+                        <button class="btn btn-sm btn-success" onclick="showModuleById('mod-predict')">Probar en Clasificador</button>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-header">Tabla Comparativa Oficial de Algoritmos</div>
+                        <div class="card-body table-responsive">
+                            <table class="table table-bordered table-hover" id="tbl-algo-compare">
+                                <thead>
+                                <tr>
+                                    <th>Métrica</th>
+                                    <th>SVM Lineal</th>
+                                    <th>KNN</th>
+                                    <th>Árbol de Decisión</th>
+                                </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-4">
+                            <div class="panel-card h-100"><div class="card-header">Comparativo Accuracy</div><div class="card-body"><div class="chart-box"><canvas id="chart-cmp-acc"></canvas></div></div></div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="panel-card h-100"><div class="card-header">Comparativo F1-Score (Macro vs Weighted)</div><div class="card-body"><div class="chart-box"><canvas id="chart-cmp-f1"></canvas></div></div></div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="panel-card h-100"><div class="card-header">Tiempos de Entrenamiento e Inferencia (ms)</div><div class="card-body"><div class="chart-box"><canvas id="chart-cmp-time"></canvas></div></div></div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3" id="confusion-matrices-row"></div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 6: CLASIFICACIÓN AUTOMÁTICA DE RECLAMOS -->
+            <section id="mod-predict" class="module-section">
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <strong>Aviso Institucional:</strong> Esta clasificación es una recomendación experimental de apoyo para revisión humana.
+                    No constituye una decisión administrativa oficial de SUNASS.
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-5">
+                        <div class="panel-card">
+                            <div class="card-header"><i class="bi bi-pencil-square me-2 text-primary"></i>Ingresar Datos del Reclamo</div>
+                            <div class="card-body">
+                                <form id="form-predict" class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold">Número de Expediente *</label>
+                                        <input type="text" class="form-control" id="pred-expediente" placeholder="Ej: 2023-54891" required>
+                                        <small class="text-muted">Formato oficial SUNASS (AAAA-NNNNN). El último dígito aporta señal par/impar.</small>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold">Empresa Prestadora *</label>
+                                        <input class="form-control" list="empresas-datalist" id="pred-empresa" placeholder="Seleccione o escriba una EPS..." required>
+                                        <datalist id="empresas-datalist"></datalist>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Fecha de Referencia (aaaammdd)</label>
+                                        <input type="text" class="form-control" id="pred-fecha" value="20231031" pattern="\d{8}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Algoritmo</label>
+                                        <select class="form-select" id="pred-algorithm">
+                                            <option value="">Modelo Ganador (Automático)</option>
+                                            <option value="SVM Lineal">SVM Lineal</option>
+                                            <option value="KNN">KNN</option>
+                                            <option value="Árbol de Decisión">Árbol de Decisión</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12 d-grid">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="bi bi-cpu me-1"></i> Categorizar y Sugerir Enrutamiento
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="panel-card h-100">
+                            <div class="card-header"><i class="bi bi-check2-square me-2 text-primary"></i>Resultado de Clasificación y Sugerencia</div>
+                            <div class="card-body" id="predict-result-box">
+                                <p class="text-muted mb-0">Complete el formulario y presione "Categorizar" para obtener la predicción, confianza y explicación local.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 7: PERTURBACIÓN Y ROBUSTEZ -->
+            <section id="mod-robustness" class="module-section">
+                <div class="panel-card">
+                    <div class="card-header"><i class="bi bi-shield-exclamation me-2 text-primary"></i>Simulación Experimental de Perturbaciones (30% sobre copia de prueba)</div>
+                    <div class="card-body">
+                        <form id="form-robustness" class="row g-3 align-items-end">
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Variable a Perturbar</label>
+                                <select class="form-select" id="rob-feature">
+                                    <option value="EMPRESA_PRESTADORA">EMPRESA_PRESTADORA</option>
+                                    <option value="EXPEDIENTE">EXPEDIENTE</option>
+                                    <option value="FECHA_RESOLUCION">FECHA_RESOLUCION</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Escenario de Fallo Simulado</label>
+                                <select class="form-select" id="rob-scenario">
+                                    <option value="all">Todos los escenarios (Ausentes, Desconocidas, Degradada)</option>
+                                    <option value="missing_values">Valores ausentes (30%)</option>
+                                    <option value="unknown_categories">Categorías desconocidas (30%)</option>
+                                    <option value="degraded_info">Información degradada (30%)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold">Tasa</label>
+                                <input type="number" step="0.05" class="form-control" id="rob-rate" value="0.30" min="0.10" max="0.60">
+                            </div>
+                            <div class="col-md-3 d-grid">
+                                <button type="submit" class="btn btn-navy">
+                                    <i class="bi bi-play-circle me-1"></i> Ejecutar Prueba de Robustez
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div id="robustness-results-panel" class="d-none">
+                    <div class="alert alert-primary" id="rob-summary-banner"></div>
+                    <div class="panel-card">
+                        <div class="card-header">Comparación Original vs Perturbado</div>
+                        <div class="card-body table-responsive">
+                            <table class="table table-sm table-bordered" id="tbl-robustness">
+                                <thead>
+                                <tr>
+                                    <th>Escenario</th><th>Algoritmo</th><th>Acc Original</th><th>Acc Perturbado</th>
+                                    <th>Var Acc %</th><th>F1 Original</th><th>F1 Perturbado</th><th>Var F1 %</th><th>Tiempo</th>
+                                </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="panel-card">
+                        <div class="card-header">Impacto Visual en F1-Macro por Escenario</div>
+                        <div class="card-body"><div class="chart-box"><canvas id="chart-robustness"></canvas></div></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 8: EXPLICABILIDAD -->
+            <section id="mod-explainability" class="module-section">
+                <div class="alert alert-secondary" id="exp-disclaimer">
+                    Los pesos, importancias y vecinos más cercanos muestran asociaciones estadísticas aprendidas en los datos históricos y no representan causalidad jurídica.
+                </div>
+                <div id="explainability-panel" class="d-none">
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="card-header">Árbol de Decisión — Importancia de Variables</div>
+                                <div class="card-body"><div class="chart-box"><canvas id="chart-exp-dt"></canvas></div></div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="card-header">SVM Lineal — Magnitud Global de Coeficientes</div>
+                                <div class="card-body"><div class="chart-box"><canvas id="chart-exp-svm"></canvas></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="card-header">Reglas del Árbol de Decisión (Texto)</div>
+                                <div class="card-body"><pre class="rules-pre" id="exp-dt-rules"></pre></div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="card-header">Visualización Jerárquica del Árbol (Profundidad hasta 4)</div>
+                                <div class="card-body" style="max-height: 350px; overflow: auto;" id="exp-dt-tree"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="card-header">SVM Lineal — Pesos Positivos por Sala</div>
+                                <div class="card-body" id="exp-svm-classes"></div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="card-header">KNN — Vecinos Más Cercanos (Caso de Prueba #1)</div>
+                                <div class="card-body table-responsive">
+                                    <div class="small text-muted mb-2" id="exp-knn-meta"></div>
+                                    <table class="table table-sm" id="tbl-exp-knn">
+                                        <thead><tr><th>Distancia</th><th>Expediente</th><th>Empresa Prestadora</th><th>Categoría Real</th></tr></thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 9: HISTORIAL Y REPORTES -->
+            <section id="mod-history" class="module-section">
+                <div class="panel-card">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span><i class="bi bi-file-earmark-arrow-down me-2 text-primary"></i>Generación de Informes Descargables</span>
+                        <div class="d-flex gap-2">
+                            <a href="/api/reports/pdf" class="btn btn-danger btn-sm" target="_blank">
+                                <i class="bi bi-file-earmark-pdf-fill me-1"></i> Descargar Informe PDF
+                            </a>
+                            <a href="/api/reports/excel" class="btn btn-success btn-sm" target="_blank">
+                                <i class="bi bi-file-earmark-excel-fill me-1"></i> Descargar Informe Excel (.xlsx)
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body small text-muted">
+                        Los reportes incluyen resumen del dataset oficial, métricas de preprocesamiento disperso, comparación de los 3 algoritmos, análisis de robustez, modelo ganador y conclusiones técnicas.
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="card-header">Historial de Entrenamientos</div>
+                    <div class="card-body table-responsive">
+                        <table class="table table-sm table-hover" id="tbl-hist-trainings">
+                            <thead><tr><th>ID</th><th>Objetivo</th><th>Ganador</th><th>Train / Test</th><th>Variables</th><th>Dispersión</th><th>Fecha</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Historial de Reclamos Clasificados</span>
+                        <input type="search" class="form-control form-control-sm" id="hist-claims-search" placeholder="Filtrar reclamos..." style="width: 220px;" oninput="renderHistoryTables()">
+                    </div>
+                    <div class="card-body table-responsive">
+                        <table class="table table-sm table-hover" id="tbl-hist-claims">
+                            <thead><tr><th>ID</th><th>Expediente</th><th>Empresa Prestadora</th><th>Algoritmo</th><th>Categoría</th><th>Confianza</th><th>Fecha</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

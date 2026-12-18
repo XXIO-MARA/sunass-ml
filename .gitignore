@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+python-ml/.packages/
+python-ml/.pip-cache/
+python-ml/models/artifacts/*.joblib
+python-ml/models/datasets/*
+java-web/target/
+java-web/data/
+*.mv.db
+*.trace.db
+.DS_Store

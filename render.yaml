@@ -1,0 +1,61 @@
+databases:
+  - name: sunass-ml-db
+    databaseName: sunass_ml
+    user: sunass_user
+    plan: free
+
+services:
+  - type: web
+    name: sunass-ml-python
+    runtime: docker
+    dockerfilePath: ./python-ml/Dockerfile
+    dockerContext: ./python-ml
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - python-ml/**
+    envVars:
+      - key: ML_HOST
+        value: 0.0.0.0
+      - key: APP_API_KEY
+        generateValue: true
+
+  - type: web
+    name: sunass-ml-web
+    runtime: docker
+    dockerfilePath: ./java-web/Dockerfile
+    dockerContext: ./java-web
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - java-web/**
+    envVars:
+      - key: SPRING_DATASOURCE_DRIVER
+        value: org.postgresql.Driver
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: sunass-ml-db
+          property: connectionString
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: sunass-ml-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: sunass-ml-db
+          property: password
+      # Nota: En Render Plan Free, reemplazar hostport por la URL pública https://sunass-ml-python....onrender.com
+      - key: ML_SERVICE_URL
+        fromService:
+          type: web
+          name: sunass-ml-python
+          property: hostport
+      - key: APP_API_KEY
+        fromService:
+          type: web
+          name: sunass-ml-python
+          envVarKey: APP_API_KEY

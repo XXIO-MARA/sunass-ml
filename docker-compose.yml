@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sunass-ml-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sunass_ml}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-sunass_ml}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  python-ml:
+    build:
+      context: ./python-ml
+      dockerfile: Dockerfile
+    container_name: sunass-ml-python
+    environment:
+      ML_HOST: 0.0.0.0
+      ML_PORT: 8000
+      MODEL_STORAGE_DIR: /app/models/artifacts
+      DATA_STORAGE_DIR: /app/models/datasets
+      APP_API_KEY: ${APP_API_KEY:-sunass-ml-local-key}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ml_models:/app/models
+    restart: unless-stopped
+
+  java-web:
+    build:
+      context: ./java-web
+      dockerfile: Dockerfile
+    container_name: sunass-ml-web
+    depends_on:
+      postgres:
+        condition: service_healthy
+      python-ml:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8080
+      ML_SERVICE_URL: http://python-ml:8000
+      ML_SERVICE_TIMEOUT_MS: 120000
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-sunass_ml}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      SPRING_DATASOURCE_DRIVER: org.postgresql.Driver
+      APP_API_KEY: ${APP_API_KEY:-sunass-ml-local-key}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data:ro
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  ml_models:
