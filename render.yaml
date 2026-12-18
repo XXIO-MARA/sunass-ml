@@ -21,6 +21,10 @@ services:
         value: 0.0.0.0
       - key: APP_API_KEY
         generateValue: true
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
 
   - type: web
     name: sunass-ml-web
@@ -48,12 +52,11 @@ services:
         fromDatabase:
           name: sunass-ml-db
           property: password
-      # Nota: En Render Plan Free, reemplazar hostport por la URL pública https://sunass-ml-python....onrender.com
+      # En Render Plan Free no está habilitada la red privada interna (hostport); se usa la URL HTTPS pública del servicio Python.
       - key: ML_SERVICE_URL
-        fromService:
-          type: web
-          name: sunass-ml-python
-          property: hostport
+        value: https://sunass-ml-python.onrender.com
+      - key: ML_SERVICE_TIMEOUT_MS
+        value: "180000"
       - key: APP_API_KEY
         fromService:
           type: web

@@ -12,13 +12,13 @@ import org.springframework.web.client.RestTemplate;
 @Configuration
 public class AppConfig {
 
-    @Value("${sunass.ml.timeout-ms:120000}")
+    @Value("${sunass.ml.timeout-ms:180000}")
     private int timeoutMs;
 
     @Bean
     public RestTemplate restTemplate() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(15_000);
+        factory.setConnectTimeout(30_000);
         factory.setReadTimeout(timeoutMs);
         return new RestTemplate(factory);
     }

@@ -24,6 +24,6 @@ spring:
 sunass:
   ml:
     service-url: ${ML_SERVICE_URL:http://localhost:8000}
-    timeout-ms: ${ML_SERVICE_TIMEOUT_MS:120000}
+    timeout-ms: ${ML_SERVICE_TIMEOUT_MS:180000}
     api-key: ${APP_API_KEY:}
     admin-token: ${APP_ADMIN_TOKEN:}

@@ -12,8 +12,9 @@ from typing import Any, Dict, List, Optional
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from scipy import sparse
 
@@ -49,6 +50,17 @@ app.add_middleware(
 ACTIVE_DATASET_META = config.DATA_STORAGE_DIR / "active_dataset.json"
 ACTIVE_DATASET_PARQUET_OR_CSV = config.DATA_STORAGE_DIR / "active_dataset.csv"
 ACTIVE_BUNDLE_PATH = config.MODEL_STORAGE_DIR / "latest_bundle.joblib"
+ACTIVE_SUMMARY_PATH = config.MODEL_STORAGE_DIR / "latest_summary.json"
+_ACTIVE_BUNDLE_CACHE: Dict[str, Any] = {"mtime_ns": None, "bundle": None}
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Error no controlado en microservicio Python ML")
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Error interno en el servicio Python ML: {exc}"},
+    )
 
 
 def _verify_api_key(x_api_key: Optional[str]) -> None:
@@ -115,13 +127,34 @@ def _load_active_dataset() -> pd.DataFrame:
     return pd.read_csv(ACTIVE_DATASET_PARQUET_OR_CSV, dtype=str)
 
 
+def _extract_model_summary(bundle: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "trained_at": bundle.get("trained_at"),
+        "winning_algorithm": bundle.get("winning_algorithm"),
+        "winning_reason": bundle.get("winning_reason"),
+        "preprocessing_summary": bundle.get("preprocessing_summary"),
+        "metrics": bundle.get("metrics"),
+        "available_algorithms": list(bundle.get("models", {}).keys()),
+        "raw_predictor_cols": bundle.get("raw_predictor_cols", []),
+        "known_empresas": bundle.get("known_empresas", []),
+    }
+
+
 def _load_active_bundle() -> Dict[str, Any]:
     if not ACTIVE_BUNDLE_PATH.exists():
+        _ACTIVE_BUNDLE_CACHE["mtime_ns"] = None
+        _ACTIVE_BUNDLE_CACHE["bundle"] = None
         raise HTTPException(
             status_code=400,
             detail="No hay modelos entrenados todavía. Ejecute primero el entrenamiento.",
         )
-    return joblib.load(ACTIVE_BUNDLE_PATH)
+    mtime_ns = ACTIVE_BUNDLE_PATH.stat().st_mtime_ns
+    if _ACTIVE_BUNDLE_CACHE["bundle"] is not None and _ACTIVE_BUNDLE_CACHE["mtime_ns"] == mtime_ns:
+        return _ACTIVE_BUNDLE_CACHE["bundle"]
+    bundle = joblib.load(ACTIVE_BUNDLE_PATH)
+    _ACTIVE_BUNDLE_CACHE["mtime_ns"] = mtime_ns
+    _ACTIVE_BUNDLE_CACHE["bundle"] = bundle
+    return bundle
 
 
 @app.get("/health")
@@ -142,20 +175,17 @@ def status() -> Dict[str, Any]:
         dataset_meta = json.loads(ACTIVE_DATASET_META.read_text(encoding="utf-8"))
 
     model_summary: Dict[str, Any] = {}
-    if ACTIVE_BUNDLE_PATH.exists():
-        bundle = joblib.load(ACTIVE_BUNDLE_PATH)
-        model_summary = {
-            "trained_at": bundle.get("trained_at"),
-            "winning_algorithm": bundle.get("winning_algorithm"),
-            "winning_reason": bundle.get("winning_reason"),
-            "preprocessing_summary": bundle.get("preprocessing_summary"),
-            "metrics": bundle.get("metrics"),
-            "available_algorithms": list(bundle.get("models", {}).keys()),
-            "raw_predictor_cols": bundle.get("raw_predictor_cols", []),
-            "known_empresas": bundle.get("known_empresas", []),
-        }
+    if ACTIVE_SUMMARY_PATH.exists():
+        model_summary = json.loads(ACTIVE_SUMMARY_PATH.read_text(encoding="utf-8"))
+    elif ACTIVE_BUNDLE_PATH.exists():
+        bundle = _load_active_bundle()
+        model_summary = _extract_model_summary(bundle)
+        ACTIVE_SUMMARY_PATH.write_text(
+            json.dumps(model_summary, ensure_ascii=False), encoding="utf-8"
+        )
 
     return {
+        "status": "UP",
         "dataset_loaded": ACTIVE_DATASET_PARQUET_OR_CSV.exists(),
         "models_trained": ACTIVE_BUNDLE_PATH.exists(),
         "dataset_audit": dataset_meta,
@@ -262,6 +292,12 @@ def train_models(
             "known_empresas": known_empresas,
         }
         joblib.dump(bundle, ACTIVE_BUNDLE_PATH, compress=3)
+        _ACTIVE_BUNDLE_CACHE["mtime_ns"] = ACTIVE_BUNDLE_PATH.stat().st_mtime_ns
+        _ACTIVE_BUNDLE_CACHE["bundle"] = bundle
+        ACTIVE_SUMMARY_PATH.write_text(
+            json.dumps(_extract_model_summary(bundle), ensure_ascii=False),
+            encoding="utf-8",
+        )
 
         return {
             "trained_at": trained_at,
@@ -312,29 +348,37 @@ def predict_claim(
         else:
             row_dict[col] = req.extra_fields.get(col, req.extra_fields.get(upper, "DESCONOCIDO"))
 
-    df_single = pd.DataFrame([row_dict])
-    X_feat = extract_structured_features(df_single)
-    X_sparse = bundle["preprocessor"].transform(X_feat)
-    if not sparse.issparse(X_sparse):
-        X_sparse = sparse.csr_matrix(X_sparse)
-    else:
-        X_sparse = X_sparse.tocsr()
+    try:
+        df_single = pd.DataFrame([row_dict])
+        X_feat = extract_structured_features(df_single)
+        X_sparse = bundle["preprocessor"].transform(X_feat)
+        if not sparse.issparse(X_sparse):
+            X_sparse = sparse.csr_matrix(X_sparse)
+        else:
+            X_sparse = X_sparse.tocsr()
 
-    model = models[chosen_algo]
-    pred_out = predict_with_confidence(model, X_sparse)
-    predicted_cat = pred_out["predictions"][0]
-    confidence = pred_out["confidences"][0]
-    probabilities = pred_out["probabilities"][0]
+        model = models[chosen_algo]
+        pred_out = predict_with_confidence(model, X_sparse)
+        predicted_cat = pred_out["predictions"][0]
+        confidence = pred_out["confidences"][0]
+        probabilities = pred_out["probabilities"][0]
 
-    local_exp = explain_single_prediction(
-        algorithm_name=chosen_algo,
-        model=model,
-        X_single_sparse=X_sparse,
-        feature_names=bundle["feature_names"],
-        X_train_raw=bundle["X_train_raw"],
-        y_train=bundle["y_train"],
-        predicted_class=predicted_cat,
-    )
+        local_exp = explain_single_prediction(
+            algorithm_name=chosen_algo,
+            model=model,
+            X_single_sparse=X_sparse,
+            feature_names=bundle["feature_names"],
+            X_train_raw=bundle["X_train_raw"],
+            y_train=bundle["y_train"],
+            predicted_class=predicted_cat,
+        )
+    except HTTPException:
+        raise
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Error durante la clasificación individual de reclamo")
+        raise HTTPException(status_code=500, detail=f"Error al clasificar reclamo: {exc}") from exc
 
     return {
         "expediente": req.expediente.strip(),

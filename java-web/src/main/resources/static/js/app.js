@@ -41,13 +41,25 @@ function showModuleById(moduleId) {
     showModule(moduleId, btn);
 }
 
+function sanitizeErrorMessage(msg) {
+    const text = String(msg ?? "").trim();
+    if (!text) return "Ocurrió un error inesperado al comunicarse con el servidor.";
+    if (/<\s*(!doctype|html|head|style|body)\b/i.test(text)) {
+        return "El servicio remoto devolvió una página de error HTML (posible HTTP 502/503 o reinicio del servicio en Render) en lugar de JSON.";
+    }
+    return text.length > 500 ? text.slice(0, 500) + "..." : text;
+}
+
 function showAlert(message, type = "success") {
     const box = document.getElementById("global-alert-container");
     const wrapper = document.createElement("div");
     wrapper.className = `alert alert-${type} alert-dismissible fade show`;
-    wrapper.innerHTML = `${escapeHtml(message)}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+    wrapper.innerHTML = `${escapeHtml(sanitizeErrorMessage(message))}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
     box.innerHTML = "";
     box.appendChild(wrapper);
+    if (type === "danger" || type === "warning") {
+        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
 }
 
 function setProgress(active, text = "Procesando...") {
@@ -73,9 +85,23 @@ function destroyChart(key) {
 
 async function apiFetch(url, options = {}) {
     const res = await fetch(url, options);
-    const data = await res.json().catch(() => ({}));
+    const rawText = await res.text();
+    let data = {};
+    if (rawText && !/^\s*</.test(rawText)) {
+        try {
+            data = JSON.parse(rawText);
+        } catch (_) {
+            data = {};
+        }
+    }
     if (!res.ok) {
-        throw new Error(data.error || data.detail || `Error HTTP ${res.status}`);
+        if (data.error || data.detail) {
+            throw new Error(sanitizeErrorMessage(data.error || data.detail));
+        }
+        if (/<\s*(!doctype|html|head|style|body)\b/i.test(rawText)) {
+            throw new Error(`Error HTTP ${res.status}: el servidor devolvió HTML (posible error 502/503 de gateway o servicio ML apagado).`);
+        }
+        throw new Error(rawText ? sanitizeErrorMessage(`Error HTTP ${res.status}: ${rawText}`) : `Error HTTP ${res.status}`);
     }
     return data;
 }
@@ -91,6 +117,10 @@ async function refreshAllState() {
         pBadge.className = `badge ${pyUp ? "text-bg-success" : "text-bg-danger"}`;
         pBadge.textContent = pyUp ? "Python ML: UP" : "Python ML: DOWN";
         document.getElementById("sidebar-status-line").textContent = pyUp ? "Conectado al motor ML" : "Motor Python desconectado";
+
+        if (!pyUp && health.pythonMl && health.pythonMl.error) {
+            showAlert(`Motor Python ML desconectado: ${health.pythonMl.error}`, "warning");
+        }
 
         const dash = await apiFetch("/api/dashboard");
         updateDashboardUI(dash);

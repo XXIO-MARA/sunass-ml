@@ -1,0 +1,9 @@
+.packages/
+.pip-cache/
+__pycache__/
+*.pyc
+models/artifacts/*.joblib
+models/artifacts/*.json
+models/datasets/*.csv
+models/datasets/*.json
+.env

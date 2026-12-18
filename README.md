@@ -82,7 +82,8 @@ El repositorio incluye `render.yaml` con los 3 recursos requeridos:
 ### Pasos en Render:
 1. Subir la carpeta `SUNASS-ML` a un repositorio de GitHub.
 2. En el panel de Render: **New → Blueprint** y seleccionar el repositorio.
-3. Render detectará `render.yaml`, aprovisionará PostgreSQL y construirá ambos contenedores Docker conectando automáticamente `ML_SERVICE_URL`, `SPRING_DATASOURCE_URL` y `APP_API_KEY`.
-4. Al finalizar el despliegue, Render asignará una URL pública HTTPS al servicio `sunass-ml-web` (por ejemplo `https://sunass-ml-web.onrender.com`).
+3. Render detectará `render.yaml`, aprovisionará PostgreSQL y construirá ambos contenedores Docker conectando automáticamente `SPRING_DATASOURCE_URL`, `APP_API_KEY` y `ML_SERVICE_URL`.
+4. En el plan gratuito (`free`) de Render no está habilitada la red privada interna (`hostport`), por lo que `ML_SERVICE_URL` en `sunass-ml-web` debe apuntar a la **URL pública HTTPS** de `sunass-ml-python` (por ejemplo `https://sunass-ml-python.onrender.com`, ajustándola si Render añade un sufijo aleatorio).
+5. Al finalizar el despliegue, Render asignará una URL pública HTTPS al servicio `sunass-ml-web` (por ejemplo `https://sunass-ml-web.onrender.com`).
 
 > Nota sobre memoria en plan gratuito: el `Dockerfile` de Java limita el heap con `-Xmx384m` y el servicio Python conserva matrices dispersas `scipy.sparse.csr_matrix` para mantenerse dentro del límite de 512 MB de RAM.

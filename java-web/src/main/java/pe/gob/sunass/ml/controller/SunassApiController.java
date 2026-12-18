@@ -73,9 +73,15 @@ public class SunassApiController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("javaWebStatus", "UP");
         try {
-            out.put("pythonMl", mlClient.health());
+            Map<String, Object> pyHealth = new LinkedHashMap<>(mlClient.health());
+            pyHealth.putIfAbsent("serviceUrl", mlClient.getConfiguredUrl());
+            out.put("pythonMl", pyHealth);
         } catch (Exception ex) {
-            out.put("pythonMl", Map.of("status", "DOWN", "error", ex.getMessage()));
+            Map<String, Object> down = new LinkedHashMap<>();
+            down.put("status", "DOWN");
+            down.put("serviceUrl", mlClient.getConfiguredUrl());
+            down.put("error", ex.getMessage() != null ? ex.getMessage() : "Servicio Python ML no disponible.");
+            out.put("pythonMl", down);
         }
         return ResponseEntity.ok(out);
     }
@@ -160,9 +166,11 @@ public class SunassApiController {
         tr.setWinningReason(String.valueOf(result.getOrDefault("winning_reason", "")));
 
         @SuppressWarnings("unchecked")
-        Map<String, Object> prep = (Map<String, Object>) result.get("preprocessing_summary");
+        Map<String, Object> prep = result.get("preprocessing_summary") instanceof Map<?, ?> m
+                ? (Map<String, Object>) m : Map.of();
         @SuppressWarnings("unchecked")
-        Map<String, Object> dimsEnc = (Map<String, Object>) prep.get("dimensions_after_encoding");
+        Map<String, Object> dimsEnc = prep.get("dimensions_after_encoding") instanceof Map<?, ?> m
+                ? (Map<String, Object>) m : Map.of();
         tr.setTrainRows(toInt(dimsEnc.get("train_rows")));
         tr.setTestRows(toInt(dimsEnc.get("test_rows")));
         tr.setFeaturesGenerated(toInt(dimsEnc.get("features_generated")));
@@ -279,6 +287,18 @@ public class SunassApiController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=SUNASS_ML_Informe.xlsx")
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(xlsxBytes);
+    }
+
+    @ExceptionHandler(MlClientService.MlServiceException.class)
+    public ResponseEntity<Map<String, Object>> handleMlServiceError(MlClientService.MlServiceException ex) {
+        log.warn("Error de integración ML (status={}): {}", ex.getStatusCode(), ex.getMessage());
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode());
+        if (status == null) {
+            status = HttpStatus.BAD_GATEWAY;
+        }
+        return ResponseEntity.status(status).body(Map.of(
+                "error", ex.getMessage(),
+                "upstreamStatus", ex.getStatusCode()));
     }
 
     @ExceptionHandler(IllegalStateException.class)

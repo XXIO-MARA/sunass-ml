@@ -199,14 +199,14 @@ def train_all_algorithms(
     # ---------------------------------------------------------
     t0 = time.perf_counter()
     max_k = max(1, min(15, X_train_sparse.shape[0] - 1))
-    candidate_ks = [k for k in (3, 5, 7, 11, 15) if k <= max_k] or [1]
+    candidate_ks = [k for k in (3, 5, 7, 11) if k <= max_k] or [1]
     if inner_cv is not None and X_train_sparse.shape[0] >= 10:
         knn_grid = GridSearchCV(
             KNeighborsClassifier(algorithm="brute"),
             param_grid={
                 "n_neighbors": candidate_ks,
                 "weights": ["uniform", "distance"],
-                "metric": ["cosine", "euclidean"],
+                "metric": ["cosine"],
             },
             cv=inner_cv,
             scoring="f1_macro",
@@ -247,7 +247,7 @@ def train_all_algorithms(
             DecisionTreeClassifier(random_state=random_state),
             param_grid={
                 "max_depth": [4, 6, 8, 12, None],
-                "min_samples_leaf": [1, 5, 10],
+                "min_samples_leaf": [1, 5],
                 "criterion": ["gini", "entropy"],
             },
             cv=inner_cv,
